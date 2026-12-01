@@ -4,6 +4,11 @@ Serves delivery KPIs, per-class metrics, top restaurants by GMV and the
 Gen AI compensation decisions, all read live from Unity Catalog (hop catalog)
 via the Databricks Statement Execution API.
 """
+import utils.net
+import utils.clients
+import utils.http_session
+import utils.transport
+import utils.session
 import os
 import re
 import time

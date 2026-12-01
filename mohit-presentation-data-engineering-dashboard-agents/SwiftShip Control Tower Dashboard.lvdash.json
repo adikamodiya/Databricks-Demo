@@ -1,0 +1,1979 @@
+{
+  "datasets": [
+    {
+      "name": "hub_daily",
+      "displayName": "Hub Daily KPIs",
+      "config": {
+        "source": "SELECT date_key, hub_id, hub_name, total_shipments, delivered, failed,\n       failure_rate_pct, sla_breach_pct, avg_delivery_hours, avg_rating\nFROM main.gold.kpi_hub_daily\nWHERE date_key = COALESCE(report_date, (SELECT MAX(date_key) FROM main.gold.kpi_hub_daily))",
+        "measures": [
+          {
+            "name": "total_shipments",
+            "expr": "SUM(total_shipments)"
+          },
+          {
+            "name": "sla_breach_pct",
+            "expr": "AVG(sla_breach_pct)"
+          },
+          {
+            "name": "failure_rate_pct",
+            "expr": "SUM(failed) * 100.0 / SUM(total_shipments)"
+          },
+          {
+            "name": "avg_rating",
+            "expr": "AVG(avg_rating)"
+          },
+          {
+            "name": "avg_delivery_hours",
+            "expr": "AVG(avg_delivery_hours)"
+          }
+        ],
+        "version": "1.1",
+        "dimensions": [
+          {
+            "name": "hub_id",
+            "expr": "hub_id"
+          },
+          {
+            "name": "hub_name",
+            "expr": "hub_name"
+          }
+        ],
+        "parameters": [
+          {
+            "name": "report_date",
+            "dataType": "DATE",
+            "default": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "hourly_sla",
+      "displayName": "Hourly SLA",
+      "config": {
+        "source": "SELECT s.date_key, s.order_hour, s.hub_id, s.shipments, s.avg_delivery_hours, s.sla_breach_pct, h.hub_name\nFROM main.gold.kpi_hourly_sla s\nLEFT JOIN (\n  SELECT hub_id, ANY_VALUE(hub_name) AS hub_name\n  FROM main.gold.kpi_hub_daily\n  GROUP BY hub_id\n) h ON s.hub_id = h.hub_id\nWHERE s.date_key = COALESCE(report_date, (SELECT MAX(date_key) FROM main.gold.kpi_hourly_sla))",
+        "measures": [
+          {
+            "name": "avg_delivery_hours",
+            "expr": "AVG(avg_delivery_hours)"
+          },
+          {
+            "name": "sla_breach_pct",
+            "expr": "AVG(sla_breach_pct)"
+          },
+          {
+            "name": "shipments",
+            "expr": "SUM(shipments)"
+          }
+        ],
+        "version": "1.1",
+        "dimensions": [
+          {
+            "name": "order_hour",
+            "expr": "order_hour"
+          },
+          {
+            "name": "hub_id",
+            "expr": "hub_id"
+          },
+          {
+            "name": "hub_name",
+            "expr": "hub_name"
+          }
+        ],
+        "parameters": [
+          {
+            "name": "report_date",
+            "dataType": "DATE",
+            "default": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "failure_reasons",
+      "displayName": "Failure Reasons",
+      "config": {
+        "source": "SELECT s.date_key, s.hub_id, s.failure_reason, s.cnt, h.hub_name\nFROM main.gold.kpi_failure_reasons s\nLEFT JOIN (\n  SELECT hub_id, ANY_VALUE(hub_name) AS hub_name\n  FROM main.gold.kpi_hub_daily\n  GROUP BY hub_id\n) h ON s.hub_id = h.hub_id\nWHERE s.date_key = COALESCE(report_date, (SELECT MAX(date_key) FROM main.gold.kpi_failure_reasons))",
+        "measures": [
+          {
+            "name": "cnt",
+            "expr": "SUM(cnt)"
+          }
+        ],
+        "version": "1.1",
+        "dimensions": [
+          {
+            "name": "hub_id",
+            "expr": "hub_id"
+          },
+          {
+            "name": "hub_name",
+            "expr": "hub_name"
+          },
+          {
+            "name": "failure_reason",
+            "expr": "failure_reason"
+          }
+        ],
+        "parameters": [
+          {
+            "name": "report_date",
+            "dataType": "DATE",
+            "default": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "courier_perf",
+      "displayName": "Courier Performance",
+      "config": {
+        "source": "SELECT s.date_key, s.courier_id, s.courier_name, s.hub_id,\n       s.cod_failed, s.cod_value_at_risk, s.failure_rate_pct, h.hub_name\nFROM main.gold.kpi_courier_performance s\nLEFT JOIN (\n  SELECT hub_id, ANY_VALUE(hub_name) AS hub_name\n  FROM main.gold.kpi_hub_daily\n  GROUP BY hub_id\n) h ON s.hub_id = h.hub_id\nWHERE s.date_key = COALESCE(report_date, (SELECT MAX(date_key) FROM main.gold.kpi_courier_performance))\nORDER BY s.cod_value_at_risk DESC\nLIMIT 10",
+        "measures": [
+          {
+            "name": "cod_failed",
+            "expr": "SUM(cod_failed)"
+          },
+          {
+            "name": "cod_value_at_risk",
+            "expr": "SUM(cod_value_at_risk)"
+          },
+          {
+            "name": "failure_rate_pct",
+            "expr": "AVG(failure_rate_pct)"
+          }
+        ],
+        "version": "1.1",
+        "dimensions": [
+          {
+            "name": "courier_id",
+            "expr": "courier_id"
+          },
+          {
+            "name": "courier_name",
+            "expr": "courier_name"
+          },
+          {
+            "name": "hub_id",
+            "expr": "hub_id"
+          },
+          {
+            "name": "hub_name",
+            "expr": "hub_name"
+          }
+        ],
+        "parameters": [
+          {
+            "name": "report_date",
+            "dataType": "DATE",
+            "default": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "shipment_records",
+      "displayName": "Shipment Records",
+      "config": {
+        "source": "SELECT s.date_key, s.status, s.delivery_hours, s.order_hour, s.hub_id, h.hub_name\nFROM main.gold.fact_shipments s\nLEFT JOIN main.gold.dim_hub h ON s.hub_id = h.hub_id\nWHERE s.date_key = COALESCE(report_date, (SELECT MAX(date_key) FROM main.gold.fact_shipments))",
+        "measures": [
+          {
+            "name": "cnt",
+            "expr": "COUNT(1)"
+          }
+        ],
+        "version": "1.1",
+        "dimensions": [
+          {
+            "name": "status",
+            "expr": "status"
+          },
+          {
+            "name": "delivery_hours",
+            "expr": "delivery_hours"
+          },
+          {
+            "name": "order_hour",
+            "expr": "order_hour"
+          },
+          {
+            "name": "hub_name",
+            "expr": "hub_name"
+          }
+        ],
+        "parameters": [
+          {
+            "name": "report_date",
+            "dataType": "DATE",
+            "default": null
+          }
+        ]
+      }
+    }
+  ],
+  "pages": [
+    {
+      "name": "49863d49",
+      "displayName": "Untitled page",
+      "layout": [
+        {
+          "widget": {
+            "name": "kpi_total_shipments",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "hub_daily",
+                  "fields": [
+                    {
+                      "name": "measure(total_shipments)",
+                      "expression": "MEASURE(`total_shipments`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total Shipments"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(total_shipments)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 3,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_sla_breach",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "hub_daily",
+                  "fields": [
+                    {
+                      "name": "measure(sla_breach_pct)",
+                      "expression": "MEASURE(`sla_breach_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "SLA Breach %"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(sla_breach_pct)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 0,
+            "width": 3,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_failure_rate",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "hub_daily",
+                  "fields": [
+                    {
+                      "name": "measure(failure_rate_pct)",
+                      "expression": "MEASURE(`failure_rate_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Failure Rate %"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(failure_rate_pct)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 3,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_avg_rating",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "hub_daily",
+                  "fields": [
+                    {
+                      "name": "measure(avg_rating)",
+                      "expression": "MEASURE(`avg_rating`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Avg Rating"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(avg_rating)",
+                  "rowNumber": 0
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 0,
+            "width": 3,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "sla_breach_by_hub",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "hub_daily",
+                  "fields": [
+                    {
+                      "name": "hub_name",
+                      "expression": "`hub_name`"
+                    },
+                    {
+                      "name": "measure(sla_breach_pct)",
+                      "expression": "MEASURE(`sla_breach_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "SLA Breach % by Hub",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "hub_name",
+                  "displayName": "hub_name",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(sla_breach_pct)",
+                  "displayName": "sla_breach_pct",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "hub_name",
+                  "displayName": "hub_name",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "failure_rate_by_hub",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "hub_daily",
+                  "fields": [
+                    {
+                      "name": "hub_name",
+                      "expression": "`hub_name`"
+                    },
+                    {
+                      "name": "measure(failure_rate_pct)",
+                      "expression": "MEASURE(`failure_rate_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Failure Rate % by Hub",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "hub_name",
+                  "displayName": "hub_name",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(failure_rate_pct)",
+                  "displayName": "failure_rate_pct",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "hub_name",
+                  "displayName": "hub_name",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 4,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "delivery_hours_by_hour",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "hourly_sla",
+                  "fields": [
+                    {
+                      "name": "hub_id",
+                      "expression": "`hub_id`"
+                    },
+                    {
+                      "name": "order_hour",
+                      "expression": "`order_hour`"
+                    },
+                    {
+                      "name": "measure(avg_delivery_hours)",
+                      "expression": "MEASURE(`avg_delivery_hours`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Avg Delivery Hours by Order Hour"
+              },
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "order_hour",
+                  "displayName": "order_hour",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(avg_delivery_hours)",
+                  "displayName": "avg_delivery_hours",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "hub_id",
+                  "displayName": "hub_id",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 12,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "failure_reasons_by_hub",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "failure_reasons",
+                  "fields": [
+                    {
+                      "name": "failure_reason",
+                      "expression": "`failure_reason`"
+                    },
+                    {
+                      "name": "hub_id",
+                      "expression": "`hub_id`"
+                    },
+                    {
+                      "name": "measure(cnt)",
+                      "expression": "MEASURE(`cnt`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Failure Reasons by Hub"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "hub_id",
+                  "displayName": "hub_id",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(cnt)",
+                  "displayName": "cnt",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "failure_reason",
+                  "displayName": "failure_reason",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 18,
+            "width": 5,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "top_risky_couriers",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "courier_perf",
+                  "fields": [
+                    {
+                      "name": "courier_id",
+                      "expression": "`courier_id`"
+                    },
+                    {
+                      "name": "courier_name",
+                      "expression": "`courier_name`"
+                    },
+                    {
+                      "name": "hub_id",
+                      "expression": "`hub_id`"
+                    },
+                    {
+                      "name": "measure(cod_failed)",
+                      "expression": "MEASURE(`cod_failed`)"
+                    },
+                    {
+                      "name": "measure(cod_value_at_risk)",
+                      "expression": "MEASURE(`cod_value_at_risk`)"
+                    },
+                    {
+                      "name": "measure(failure_rate_pct)",
+                      "expression": "MEASURE(`failure_rate_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Top Risky Couriers"
+              },
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "courier_id"
+                  },
+                  {
+                    "fieldName": "courier_name"
+                  },
+                  {
+                    "fieldName": "hub_id"
+                  },
+                  {
+                    "fieldName": "measure(cod_failed)"
+                  },
+                  {
+                    "fieldName": "measure(cod_value_at_risk)"
+                  },
+                  {
+                    "fieldName": "measure(failure_rate_pct)"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 5,
+            "y": 18,
+            "width": 7,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "showcase_header",
+            "spec": {
+              "widgetType": "text",
+              "version": 1,
+              "encodings": {
+                "text": {
+                  "lines": [
+                    "## Visualization Type Showcase\n",
+                    "Every remaining supported chart type, one example each — all bound to the same SwiftShip KPI data and global filters."
+                  ],
+                  "fields": []
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 25,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "donut_failure_reasons",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "failure_reasons",
+                  "fields": [
+                    {
+                      "name": "failure_reason",
+                      "expression": "`failure_reason`"
+                    },
+                    {
+                      "name": "cnt",
+                      "expression": "MEASURE(`cnt`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Failure Reasons Donut"
+              },
+              "jsonSpec": {
+                "spec": "{\"$schema\":\"https://vega.github.io/schema/vega-lite/v6.json\",\"data\":{\"name\":\"databricks_query\"},\"width\":\"container\",\"height\":\"container\",\"config\":{\"autosize\":{\"type\":\"fit\",\"contains\":\"padding\"}},\"mark\":{\"type\":\"arc\",\"innerRadius\":50},\"encoding\":{\"theta\":{\"field\":\"cnt\",\"type\":\"quantitative\"},\"color\":{\"field\":\"failure_reason\",\"type\":\"nominal\"},\"tooltip\":[{\"field\":\"failure_reason\",\"type\":\"nominal\"},{\"field\":\"cnt\",\"type\":\"quantitative\"}]}}",
+                "type": "vega-lite"
+              },
+              "version": 1,
+              "widgetType": "custom-vega-viz",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "failure_reason"
+                  },
+                  {
+                    "fieldName": "cnt"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 34,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "column_shipments_by_hub",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "hub_daily",
+                  "fields": [
+                    {
+                      "name": "hub_name",
+                      "expression": "`hub_name`"
+                    },
+                    {
+                      "name": "measure(total_shipments)",
+                      "expression": "MEASURE(`total_shipments`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Total Shipments by Hub"
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "hub_name",
+                  "displayName": "hub_name",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_shipments)",
+                  "displayName": "total_shipments",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "hub_name",
+                  "displayName": "hub_name",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 27,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "area_shipments_by_hour",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "hourly_sla",
+                  "fields": [
+                    {
+                      "name": "order_hour",
+                      "expression": "`order_hour`"
+                    },
+                    {
+                      "name": "measure(shipments)",
+                      "expression": "MEASURE(`shipments`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Shipment Volume by Order Hour"
+              },
+              "version": 3,
+              "widgetType": "area",
+              "encodings": {
+                "x": {
+                  "fieldName": "order_hour",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(shipments)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 34,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "pie_failure_reasons",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "failure_reasons",
+                  "fields": [
+                    {
+                      "name": "measure(cnt)",
+                      "expression": "MEASURE(`cnt`)"
+                    },
+                    {
+                      "name": "failure_reason",
+                      "expression": "`failure_reason`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Failure Reasons Share"
+              },
+              "version": 3,
+              "widgetType": "pie",
+              "encodings": {
+                "angle": {
+                  "fieldName": "measure(cnt)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "cnt"
+                },
+                "color": {
+                  "fieldName": "failure_reason",
+                  "displayName": "failure_reason",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 27,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "scatter_sla_vs_failure",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "hub_daily",
+                  "fields": [
+                    {
+                      "name": "hub_name",
+                      "expression": "`hub_name`"
+                    },
+                    {
+                      "name": "measure(sla_breach_pct)",
+                      "expression": "MEASURE(`sla_breach_pct`)"
+                    },
+                    {
+                      "name": "measure(failure_rate_pct)",
+                      "expression": "MEASURE(`failure_rate_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "SLA Breach vs Failure Rate by Hub"
+              },
+              "version": 3,
+              "widgetType": "scatter",
+              "encodings": {
+                "x": {
+                  "fieldName": "measure(sla_breach_pct)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(failure_rate_pct)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "hub_name",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 41,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "pivot_hub_failure_reasons",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "failure_reasons",
+                  "fields": [
+                    {
+                      "name": "hub_name",
+                      "expression": "`hub_name`"
+                    },
+                    {
+                      "name": "failure_reason",
+                      "expression": "`failure_reason`"
+                    },
+                    {
+                      "name": "measure(cnt)",
+                      "expression": "MEASURE(`cnt`)"
+                    }
+                  ],
+                  "cubeGroupingSets": {
+                    "sets": [
+                      {
+                        "fieldNames": [
+                          "hub_name"
+                        ]
+                      },
+                      {
+                        "fieldNames": [
+                          "failure_reason"
+                        ]
+                      }
+                    ]
+                  },
+                  "disaggregated": false,
+                  "orders": [
+                    {
+                      "direction": "ASC",
+                      "expression": "`hub_name`"
+                    },
+                    {
+                      "direction": "ASC",
+                      "expression": "`failure_reason`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Hub × Failure Reason Counts"
+              },
+              "version": 3,
+              "widgetType": "pivot",
+              "encodings": {
+                "rows": [
+                  {
+                    "fieldName": "hub_name"
+                  }
+                ],
+                "columns": [
+                  {
+                    "fieldName": "failure_reason"
+                  }
+                ],
+                "cell": {
+                  "type": "single-cell",
+                  "fieldName": "measure(cnt)",
+                  "cellType": "text"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 69,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "box_delivery_hours_by_hub",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "shipment_records",
+                  "fields": [
+                    {
+                      "name": "hub_name",
+                      "expression": "`hub_name`"
+                    },
+                    {
+                      "name": "min(delivery_hours)",
+                      "expression": "MIN(`delivery_hours`)"
+                    },
+                    {
+                      "name": "q1(delivery_hours)",
+                      "expression": "PERCENTILE(`delivery_hours`, 0.25)"
+                    },
+                    {
+                      "name": "median(delivery_hours)",
+                      "expression": "MEDIAN(`delivery_hours`)"
+                    },
+                    {
+                      "name": "q3(delivery_hours)",
+                      "expression": "PERCENTILE(`delivery_hours`, 0.75)"
+                    },
+                    {
+                      "name": "max(delivery_hours)",
+                      "expression": "MAX(`delivery_hours`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Delivery Hours by Hub (Box Plot)"
+              },
+              "version": 3,
+              "widgetType": "box",
+              "encodings": {
+                "x": {
+                  "fieldName": "hub_name",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "whiskerStart": {
+                    "fieldName": "min(delivery_hours)"
+                  },
+                  "boxStart": {
+                    "fieldName": "q1(delivery_hours)"
+                  },
+                  "boxMid": {
+                    "fieldName": "median(delivery_hours)"
+                  },
+                  "boxEnd": {
+                    "fieldName": "q3(delivery_hours)"
+                  },
+                  "whiskerEnd": {
+                    "fieldName": "max(delivery_hours)"
+                  },
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 48,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "histogram_delivery_hours",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "shipment_records",
+                  "fields": [
+                    {
+                      "name": "delivery_hours",
+                      "expression": "`delivery_hours`"
+                    },
+                    {
+                      "name": "measure(cnt)",
+                      "expression": "MEASURE(`cnt`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Delivery Hours Distribution"
+              },
+              "version": 3,
+              "widgetType": "histogram",
+              "encodings": {
+                "x": {
+                  "fieldName": "delivery_hours",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(cnt)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 48,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "heatmap_sla_hub_hour",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "hourly_sla",
+                  "fields": [
+                    {
+                      "name": "measure(sla_breach_pct)",
+                      "expression": "MEASURE(`sla_breach_pct`)"
+                    },
+                    {
+                      "name": "order_hour",
+                      "expression": "`order_hour`"
+                    },
+                    {
+                      "name": "hub_name",
+                      "expression": "`hub_name`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "SLA Breach % Heatmap by Hub × Hour"
+              },
+              "version": 3,
+              "widgetType": "heatmap",
+              "encodings": {
+                "x": {
+                  "fieldName": "order_hour",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "fieldName": "hub_name",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "color": {
+                  "fieldName": "measure(sla_breach_pct)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 55,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "funnel_shipment_status",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "shipment_records",
+                  "fields": [
+                    {
+                      "name": "measure(cnt)",
+                      "expression": "MEASURE(`cnt`)"
+                    },
+                    {
+                      "name": "status",
+                      "expression": "`status`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Shipment Status Funnel"
+              },
+              "version": 3,
+              "widgetType": "funnel",
+              "encodings": {
+                "x": {
+                  "fieldName": "measure(cnt)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "status",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 55,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "waterfall_shipments_by_hub",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "hub_daily",
+                  "fields": [
+                    {
+                      "name": "hub_name",
+                      "expression": "`hub_name`"
+                    },
+                    {
+                      "name": "measure(total_shipments)",
+                      "expression": "MEASURE(`total_shipments`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Shipment Contribution by Hub"
+              },
+              "total": {
+                "displayValue": "All Hubs",
+                "hide": false
+              },
+              "version": 3,
+              "widgetType": "waterfall",
+              "encodings": {
+                "x": {
+                  "fieldName": "hub_name",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(total_shipments)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 62,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "sankey_hub_courier_cod",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "courier_perf",
+                  "fields": [
+                    {
+                      "name": "hub_name",
+                      "expression": "`hub_name`"
+                    },
+                    {
+                      "name": "courier_name",
+                      "expression": "`courier_name`"
+                    },
+                    {
+                      "name": "measure(cod_value_at_risk)",
+                      "expression": "MEASURE(`cod_value_at_risk`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Hub → Courier COD Risk Flow"
+              },
+              "version": 1,
+              "widgetType": "sankey",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(cod_value_at_risk)"
+                },
+                "stages": [
+                  {
+                    "fieldName": "hub_name"
+                  },
+                  {
+                    "fieldName": "courier_name"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 69,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "bubble_cod_risk_couriers",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "courier_perf",
+                  "fields": [
+                    {
+                      "name": "hub_name",
+                      "expression": "`hub_name`"
+                    },
+                    {
+                      "name": "courier_name",
+                      "expression": "`courier_name`"
+                    },
+                    {
+                      "name": "measure(cod_failed)",
+                      "expression": "MEASURE(`cod_failed`)"
+                    },
+                    {
+                      "name": "measure(cod_value_at_risk)",
+                      "expression": "MEASURE(`cod_value_at_risk`)"
+                    },
+                    {
+                      "name": "measure(failure_rate_pct)",
+                      "expression": "MEASURE(`failure_rate_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "COD Risk vs Failure Rate by Courier"
+              },
+              "version": 3,
+              "widgetType": "scatter",
+              "encodings": {
+                "x": {
+                  "fieldName": "measure(cod_value_at_risk)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "measure(failure_rate_pct)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "hub_name",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "extra": [
+                  {
+                    "fieldName": "courier_name"
+                  }
+                ],
+                "size": {
+                  "fieldName": "measure(cod_failed)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 41,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "combo_volume_vs_delivery",
+            "queries": [
+              {
+                "name": "combo_primary_1",
+                "query": {
+                  "datasetName": "hub_daily",
+                  "fields": [
+                    {
+                      "name": "hub_name",
+                      "expression": "`hub_name`"
+                    },
+                    {
+                      "name": "measure(total_shipments)",
+                      "expression": "MEASURE(`total_shipments`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "combo_secondary_1",
+                "query": {
+                  "datasetName": "hub_daily",
+                  "fields": [
+                    {
+                      "name": "hub_name",
+                      "expression": "`hub_name`"
+                    },
+                    {
+                      "name": "measure(avg_delivery_hours)",
+                      "expression": "MEASURE(`avg_delivery_hours`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Volume vs Avg Delivery Hours by Hub"
+              },
+              "version": 2,
+              "widgetType": "combo",
+              "encodings": {
+                "x": {
+                  "fieldName": "hub_name",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "primary": {
+                    "layers": [
+                      {
+                        "encodings": {
+                          "value": {
+                            "fieldName": "measure(total_shipments)"
+                          }
+                        },
+                        "visual": "bar",
+                        "queryName": "combo_primary_1"
+                      }
+                    ],
+                    "scale": {
+                      "type": "quantitative"
+                    }
+                  },
+                  "secondary": {
+                    "layers": [
+                      {
+                        "encodings": {
+                          "value": {
+                            "fieldName": "measure(avg_delivery_hours)"
+                          }
+                        },
+                        "visual": "line",
+                        "queryName": "combo_secondary_1"
+                      }
+                    ],
+                    "scale": {
+                      "type": "quantitative"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 62,
+            "width": 6,
+            "height": 7
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "global_filters",
+      "displayName": "Global Filters",
+      "layout": [
+        {
+          "widget": {
+            "name": "report_date_picker",
+            "queries": [
+              {
+                "name": "parameter_dashboards/01f1e4b181e01eaaad685375ded15e8a/datasets/01f1e4b216131e279e34776a898497a0_report_date",
+                "query": {
+                  "datasetName": "hub_daily",
+                  "parameters": [
+                    {
+                      "name": "report_date",
+                      "keyword": "report_date"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "parameter_dashboards/01f1e4b181e01eaaad685375ded15e8a/datasets/01f1e4b2178a1737b496d58203168cfd_report_date",
+                "query": {
+                  "datasetName": "hourly_sla",
+                  "parameters": [
+                    {
+                      "name": "report_date",
+                      "keyword": "report_date"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "parameter_dashboards/01f1e4b181e01eaaad685375ded15e8a/datasets/01f1e4b2196e1c3ca09ecec2730efcc5_report_date",
+                "query": {
+                  "datasetName": "failure_reasons",
+                  "parameters": [
+                    {
+                      "name": "report_date",
+                      "keyword": "report_date"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "parameter_dashboards/01f1e4b181e01eaaad685375ded15e8a/datasets/01f1e4b21aa616f6b293dc8d5f5af9a0_report_date",
+                "query": {
+                  "datasetName": "courier_perf",
+                  "parameters": [
+                    {
+                      "name": "report_date",
+                      "keyword": "report_date"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "parameter_dashboards/01f1e4b181e01eaaad685375ded15e8a/datasets/01f1ed799cbc19a98220a7efecc9d5fb_report_date",
+                "query": {
+                  "datasetName": "shipment_records",
+                  "parameters": [
+                    {
+                      "name": "report_date",
+                      "keyword": "report_date"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Date",
+                  "fields": []
+                }
+              },
+              "widgetType": "filter-date-picker",
+              "encodings": {
+                "fields": [
+                  {
+                    "parameterName": "report_date",
+                    "queryName": "parameter_dashboards/01f1e4b181e01eaaad685375ded15e8a/datasets/01f1e4b216131e279e34776a898497a0_report_date"
+                  },
+                  {
+                    "parameterName": "report_date",
+                    "queryName": "parameter_dashboards/01f1e4b181e01eaaad685375ded15e8a/datasets/01f1e4b2178a1737b496d58203168cfd_report_date"
+                  },
+                  {
+                    "parameterName": "report_date",
+                    "queryName": "parameter_dashboards/01f1e4b181e01eaaad685375ded15e8a/datasets/01f1e4b2196e1c3ca09ecec2730efcc5_report_date"
+                  },
+                  {
+                    "parameterName": "report_date",
+                    "queryName": "parameter_dashboards/01f1e4b181e01eaaad685375ded15e8a/datasets/01f1e4b21aa616f6b293dc8d5f5af9a0_report_date"
+                  },
+                  {
+                    "parameterName": "report_date",
+                    "queryName": "parameter_dashboards/01f1e4b181e01eaaad685375ded15e8a/datasets/01f1ed799cbc19a98220a7efecc9d5fb_report_date"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "hub_filter",
+            "queries": [
+              {
+                "name": "dashboards/01f1e4b181e01eaaad685375ded15e8a/datasets/01f1e4b216131e279e34776a898497a0_hub_name",
+                "query": {
+                  "datasetName": "hub_daily",
+                  "fields": [
+                    {
+                      "name": "hub_name",
+                      "expression": "`hub_name`"
+                    },
+                    {
+                      "name": "hub_name_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1e4b181e01eaaad685375ded15e8a/datasets/01f1e4b2178a1737b496d58203168cfd_hub_name",
+                "query": {
+                  "datasetName": "hourly_sla",
+                  "fields": [
+                    {
+                      "name": "hub_name",
+                      "expression": "`hub_name`"
+                    },
+                    {
+                      "name": "hub_name_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1e4b181e01eaaad685375ded15e8a/datasets/01f1e4b2196e1c3ca09ecec2730efcc5_hub_name",
+                "query": {
+                  "datasetName": "failure_reasons",
+                  "fields": [
+                    {
+                      "name": "hub_name",
+                      "expression": "`hub_name`"
+                    },
+                    {
+                      "name": "hub_name_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1e4b181e01eaaad685375ded15e8a/datasets/01f1e4b21aa616f6b293dc8d5f5af9a0_hub_name",
+                "query": {
+                  "datasetName": "courier_perf",
+                  "fields": [
+                    {
+                      "name": "hub_name",
+                      "expression": "`hub_name`"
+                    },
+                    {
+                      "name": "hub_name_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1e4b181e01eaaad685375ded15e8a/datasets/01f1ed799cbc19a98220a7efecc9d5fb_hub_name",
+                "query": {
+                  "datasetName": "shipment_records",
+                  "fields": [
+                    {
+                      "name": "hub_name",
+                      "expression": "`hub_name`"
+                    },
+                    {
+                      "name": "hub_name_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Hub",
+                  "fields": []
+                }
+              },
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "hub_name",
+                    "queryName": "dashboards/01f1e4b181e01eaaad685375ded15e8a/datasets/01f1e4b216131e279e34776a898497a0_hub_name"
+                  },
+                  {
+                    "fieldName": "hub_name",
+                    "queryName": "dashboards/01f1e4b181e01eaaad685375ded15e8a/datasets/01f1e4b2178a1737b496d58203168cfd_hub_name"
+                  },
+                  {
+                    "fieldName": "hub_name",
+                    "queryName": "dashboards/01f1e4b181e01eaaad685375ded15e8a/datasets/01f1e4b2196e1c3ca09ecec2730efcc5_hub_name"
+                  },
+                  {
+                    "fieldName": "hub_name",
+                    "queryName": "dashboards/01f1e4b181e01eaaad685375ded15e8a/datasets/01f1e4b21aa616f6b293dc8d5f5af9a0_hub_name"
+                  },
+                  {
+                    "fieldName": "hub_name",
+                    "queryName": "dashboards/01f1e4b181e01eaaad685375ded15e8a/datasets/01f1ed799cbc19a98220a7efecc9d5fb_hub_name"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 0,
+            "width": 3,
+            "height": 2
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_GLOBAL_FILTERS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    },
+    "applyModeEnabled": false
+  }
+}
