@@ -1,0 +1,42 @@
+<!-- build 20211.21.0511.0935                               -->
+<datasource
+    formatted-name='federated.DJXFppDQNMzJiy9G15kGi1gS2S8h'
+    inline='true'
+    version='21.3'
+    xmlns:user='http://www.tableausoftware.com/xml/user'>
+
+  <document-format-change-manifest>
+    <_.fcp.DatabricksCatalog.true...DatabricksCatalog />
+  </document-format-change-manifest>
+  <connection class='federated'>
+    <named-connections>
+      <named-connection
+          caption='dbc-5900cfd5-17f5.cloud.databricks.com'
+          name='databricks.DJXFppDQNMzJiy9G15kGi1gS2S8h'>
+        <connection
+            authentication='oauth'
+            instanceurl='https://dbc-5900cfd5-17f5.cloud.databricks.com/oidc'
+            server-oauth='server-custom'
+            username=''
+
+            authentication-type=''
+            class='databricks'
+            odbc-connect-string-extras=''
+            one-time-sql=''
+            _.fcp.DatabricksCatalog.false...dbname='/sql/1.0/warehouses/933ecd839574cf8e'
+            _.fcp.DatabricksCatalog.true...dbname='claims'
+            _.fcp.DatabricksCatalog.true...v-http-path='/sql/1.0/warehouses/933ecd839574cf8e'
+            schema='analytics'
+            tableName=''
+            server='dbc-5900cfd5-17f5.cloud.databricks.com'>
+          <connection-customization class='databricks' enabled='false' version='21.3'>
+            <vendor name='databricks' />
+            <driver name='databricks' />
+          </connection-customization>
+        </connection>
+      </named-connection>
+    </named-connections>
+    
+  </connection>
+  
+</datasource>

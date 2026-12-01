@@ -1,0 +1,21 @@
+{
+  "version": "0.1",
+  "connections": [
+    {
+      "details": {
+        "protocol": "databricks-multicloud",
+        "address": {
+          "host": "dbc-5900cfd5-17f5.cloud.databricks.com",
+          "path": "/sql/1.0/warehouses/933ecd839574cf8e"
+        },
+        "authentication": null,
+        "query": null
+      },
+      "options": {
+        "Catalog": "claims",
+        "Database": "analytics"
+      },
+      "mode": "DirectQuery"
+    }
+  ]
+}
